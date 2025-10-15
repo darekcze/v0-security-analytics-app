@@ -2,7 +2,6 @@ import type React from "react"
 import type { Metadata } from "next"
 import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
-import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -28,7 +27,6 @@ export default function RootLayout({
             <main className="flex-1 overflow-auto">{children}</main>
           </Suspense>
         </SidebarProvider>
-        <Analytics />
       </body>
     </html>
   )

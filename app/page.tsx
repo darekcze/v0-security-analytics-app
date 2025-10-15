@@ -49,24 +49,28 @@ export default function DashboardPage() {
           value={loading ? 0 : kpis.uncommonEgress}
           icon={Network}
           description="Unusual outbound connections"
+          href="/reports/uncommon-egress"
         />
         <KPICard
           title="LOLBins with Network Activity"
           value={loading ? 0 : kpis.lolbinsWithNetwork}
           icon={AlertTriangle}
           description="Living-off-the-land binaries"
+          href="/reports/lolbins"
         />
         <KPICard
           title="Unexpected Listeners"
           value={loading ? 0 : kpis.unexpectedListeners}
           icon={Database}
           description="Unusual listening ports"
+          href="/reports/listeners"
         />
         <KPICard
           title="Lateral Movement"
           value={loading ? 0 : kpis.lateralMovement}
           icon={Activity}
           description="Potential lateral movement"
+          href="/reports/lateral-map"
         />
       </div>
 

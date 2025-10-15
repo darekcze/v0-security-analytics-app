@@ -57,3 +57,15 @@ export interface AllowBlockListEntry {
   created_at: string
   created_by: string
 }
+
+export interface IPInfo {
+  ip: string
+  hostname?: string
+  city?: string
+  region?: string
+  country?: string
+  loc?: string
+  org?: string
+  postal?: string
+  timezone?: string
+}

@@ -7,6 +7,7 @@ interface GraphNode {
   id: string
   label: string
   type: "source" | "destination"
+  ip: string
 }
 
 interface GraphEdge {
@@ -39,6 +40,7 @@ export async function GET(request: NextRequest) {
           id: sourceId,
           label: sourceId,
           type: "source",
+          ip: record.destination_ip,
         })
       }
 
@@ -47,6 +49,7 @@ export async function GET(request: NextRequest) {
           id: targetId,
           label: targetId,
           type: "destination",
+          ip: record.destination_ip,
         })
       }
 

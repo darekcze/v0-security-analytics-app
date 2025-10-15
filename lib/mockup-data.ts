@@ -216,20 +216,20 @@ export const mockLateralMap: LateralMapRecord[] = [
 
 export const mockLateralGraphData = {
   nodes: [
-    { id: "WORKSTATION-042", type: "workstation" },
-    { id: "LAPTOP-789", type: "laptop" },
-    { id: "SERVER-DC01", type: "server" },
-    { id: "SERVER-FILE01", type: "server" },
-    { id: "SERVER-SQL01", type: "server" },
-    { id: "SERVER-WEB01", type: "server" },
-    { id: "WORKSTATION-091", type: "workstation" },
-    { id: "DESKTOP-156", type: "desktop" },
+    { id: "WORKSTATION-042", label: "WORKSTATION-042", type: "source", ip: "10.0.2.42" },
+    { id: "LAPTOP-789", label: "LAPTOP-789", type: "source", ip: "10.0.2.89" },
+    { id: "SERVER-DC01", label: "SERVER-DC01", type: "destination", ip: "10.0.1.10" },
+    { id: "SERVER-FILE01", label: "SERVER-FILE01", type: "destination", ip: "10.0.1.20" },
+    { id: "SERVER-SQL01", label: "SERVER-SQL01", type: "destination", ip: "10.0.1.30" },
+    { id: "SERVER-WEB01", label: "SERVER-WEB01", type: "destination", ip: "10.0.1.40" },
+    { id: "WORKSTATION-091", label: "WORKSTATION-091", type: "source", ip: "10.0.2.91" },
+    { id: "DESKTOP-156", label: "DESKTOP-156", type: "source", ip: "10.0.2.156" },
   ],
   edges: [
-    { source: "WORKSTATION-042", target: "SERVER-DC01", count: 3 },
-    { source: "LAPTOP-789", target: "SERVER-FILE01", count: 5 },
-    { source: "SERVER-DC01", target: "SERVER-SQL01", count: 2 },
-    { source: "WORKSTATION-091", target: "WORKSTATION-042", count: 7 },
-    { source: "DESKTOP-156", target: "SERVER-WEB01", count: 12 },
+    { source: "WORKSTATION-042", target: "SERVER-DC01", label: "psexec.exe (3)", weight: 3 },
+    { source: "LAPTOP-789", target: "SERVER-FILE01", label: "net.exe (5)", weight: 5 },
+    { source: "SERVER-DC01", target: "SERVER-SQL01", label: "wmic.exe (2)", weight: 2 },
+    { source: "WORKSTATION-091", target: "WORKSTATION-042", label: "powershell.exe (7)", weight: 7 },
+    { source: "DESKTOP-156", target: "SERVER-WEB01", label: "ssh.exe (12)", weight: 12 },
   ],
 }
