@@ -17,6 +17,10 @@ interface GraphNode {
   label: string
   type: "source" | "destination"
   ip?: string
+  x?: number
+  y?: number
+  fx?: number
+  fy?: number
 }
 
 interface GraphEdge {
@@ -39,19 +43,43 @@ export function LateralGraph({ nodes, edges }: LateralGraphProps) {
   const graphRef = useRef<any>()
   const containerRef = useRef<HTMLDivElement>(null)
 
+  const [graphData, setGraphData] = useState<{ nodes: GraphNode[]; links: GraphEdge[] }>({ nodes: [], links: [] })
+
+  useEffect(() => {
+    console.log("[v0] Graph data updated, nodes:", nodes.length, "edges:", edges.length)
+
+    if (nodes.length === 0) {
+      setGraphData({ nodes: [], links: [] })
+      return
+    }
+
+    const centerX = 400
+    const centerY = 300
+    const radius = 100
+
+    const positionedNodes = nodes.map((node, index) => {
+      const angle = (index / nodes.length) * 2 * Math.PI
+      return {
+        ...node,
+        x: centerX + radius * Math.cos(angle),
+        y: centerY + radius * Math.sin(angle),
+      }
+    })
+
+    setGraphData({ nodes: positionedNodes, links: edges })
+  }, [nodes, edges])
+
   useEffect(() => {
     if (hoveredNode?.ip) {
-      console.log("[v0] Fetching IP info for:", hoveredNode.ip)
       setLoadingIpInfo(true)
       fetch(`/api/ipinfo?ip=${hoveredNode.ip}`)
         .then((res) => res.json())
         .then((data) => {
-          console.log("[v0] IP info received:", data)
           setIpInfo(data)
           setLoadingIpInfo(false)
         })
         .catch((err) => {
-          console.log("[v0] IP info fetch error:", err)
+          console.error("IP info fetch error:", err)
           setLoadingIpInfo(false)
         })
     } else {
@@ -60,7 +88,6 @@ export function LateralGraph({ nodes, edges }: LateralGraphProps) {
   }, [hoveredNode])
 
   const handleNodeHover = useCallback((node: any, prevNode: any) => {
-    console.log("[v0] Node hover:", node?.id || "none")
     setHoveredNode(node || null)
   }, [])
 
@@ -121,17 +148,14 @@ export function LateralGraph({ nodes, edges }: LateralGraphProps) {
     if (graphRef.current) {
       const fg = graphRef.current
 
-      // Apply forces to keep nodes centered and contained
-      fg.d3Force("charge")?.strength(-100)
-      fg.d3Force("link")?.distance(100)
-      fg.d3Force("center", () => {
-        const centerForce = require("d3-force").forceCenter(400, 300)
-        return centerForce
-      })
-      fg.d3Force("collision", () => {
-        const collisionForce = require("d3-force").forceCollide(30)
-        return collisionForce
-      })
+      // Reduce charge force (repulsion between nodes)
+      fg.d3Force("charge")?.strength(-30)
+
+      // Set link distance to keep connected nodes closer
+      fg.d3Force("link")?.distance(50)
+
+      // Add centering force to keep nodes together
+      fg.d3Force("center")?.strength(0.5)
     }
   }, [])
 
@@ -156,7 +180,7 @@ export function LateralGraph({ nodes, edges }: LateralGraphProps) {
           <div ref={containerRef} className="relative border border-border rounded-lg overflow-hidden bg-black">
             <ForceGraph2D
               ref={graphRef}
-              graphData={{ nodes, links: edges }}
+              graphData={graphData}
               nodeId="id"
               nodeLabel={() => ""}
               nodeCanvasObject={nodeCanvasObject}
@@ -172,9 +196,10 @@ export function LateralGraph({ nodes, edges }: LateralGraphProps) {
               width={800}
               height={600}
               backgroundColor="rgba(0, 0, 0, 0)"
-              cooldownTicks={100}
-              d3AlphaDecay={0.02}
-              d3VelocityDecay={0.3}
+              cooldownTicks={50}
+              d3AlphaDecay={0.05}
+              d3VelocityDecay={0.6}
+              warmupTicks={0}
             />
             {hoveredNode && (
               <div
