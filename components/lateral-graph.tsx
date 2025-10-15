@@ -1,20 +1,22 @@
 "use client"
 
-import type React from "react"
-
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useCallback } from "react"
+import dynamic from "next/dynamic"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { IPInfo } from "@/lib/types"
+
+const ForceGraph2D = dynamic(() => import("react-force-graph-2d"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[600px] flex items-center justify-center text-muted-foreground">Loading graph...</div>
+  ),
+})
 
 interface GraphNode {
   id: string
   label: string
   type: "source" | "destination"
   ip?: string
-  x?: number
-  y?: number
-  vx?: number
-  vy?: number
 }
 
 interface GraphEdge {
@@ -30,161 +32,108 @@ interface LateralGraphProps {
 }
 
 export function LateralGraph({ nodes, edges }: LateralGraphProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [nodeMap, setNodeMap] = useState<Map<string, GraphNode>>(new Map())
   const [hoveredNode, setHoveredNode] = useState<GraphNode | null>(null)
-  const [draggedNode, setDraggedNode] = useState<GraphNode | null>(null)
   const [ipInfo, setIpInfo] = useState<IPInfo | null>(null)
   const [loadingIpInfo, setLoadingIpInfo] = useState(false)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
-  const animationFrameRef = useRef<number>()
+  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 })
+  const graphRef = useRef<any>()
+  const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    const width = canvas.width
-    const height = canvas.height
-
-    const newNodeMap = new Map<string, GraphNode>()
-    nodes.forEach((node, index) => {
-      const angle = (index / nodes.length) * 2 * Math.PI
-      const radius = Math.min(width, height) * 0.35
-      newNodeMap.set(node.id, {
-        ...node,
-        x: width / 2 + radius * Math.cos(angle),
-        y: height / 2 + radius * Math.sin(angle),
-        vx: 0,
-        vy: 0,
-      })
-    })
-
-    setNodeMap(newNodeMap)
-  }, [nodes])
-
-  useEffect(() => {
-    if (hoveredNode?.ip && !draggedNode) {
+    if (hoveredNode?.ip) {
+      console.log("[v0] Fetching IP info for:", hoveredNode.ip)
       setLoadingIpInfo(true)
       fetch(`/api/ipinfo?ip=${hoveredNode.ip}`)
         .then((res) => res.json())
         .then((data) => {
+          console.log("[v0] IP info received:", data)
           setIpInfo(data)
           setLoadingIpInfo(false)
         })
-        .catch(() => {
+        .catch((err) => {
+          console.log("[v0] IP info fetch error:", err)
           setLoadingIpInfo(false)
         })
     } else {
       setIpInfo(null)
     }
-  }, [hoveredNode, draggedNode])
+  }, [hoveredNode])
+
+  const handleNodeHover = useCallback((node: any, prevNode: any) => {
+    console.log("[v0] Node hover:", node?.id || "none")
+    setHoveredNode(node || null)
+  }, [])
+
+  const nodeCanvasObject = useCallback(
+    (node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
+      const label = node.label
+      const fontSize = 12 / globalScale
+      const nodeRadius = 5
+
+      // Draw node circle
+      ctx.beginPath()
+      ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI)
+      ctx.fillStyle = node.type === "source" ? "rgb(59, 130, 246)" : "rgb(234, 179, 8)"
+      ctx.fill()
+
+      // Draw border if hovered
+      if (hoveredNode?.id === node.id) {
+        ctx.strokeStyle = "rgb(255, 255, 255)"
+        ctx.lineWidth = 2 / globalScale
+        ctx.stroke()
+      }
+
+      // Draw label
+      ctx.font = `${fontSize}px sans-serif`
+      ctx.textAlign = "center"
+      ctx.textBaseline = "middle"
+      ctx.fillStyle = "rgb(226, 232, 240)"
+      ctx.fillText(label, node.x, node.y - nodeRadius - 5 / globalScale)
+    },
+    [hoveredNode],
+  )
+
+  const linkCanvasObject = useCallback((link: any, ctx: CanvasRenderingContext2D) => {
+    ctx.strokeStyle = "rgba(100, 116, 139, 0.3)"
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(link.source.x, link.source.y)
+    ctx.lineTo(link.target.x, link.target.y)
+    ctx.stroke()
+  }, [])
+
+  const handleMouseMove = useCallback((event: MouseEvent) => {
+    if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect()
+      setTooltipPos({
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      })
+    }
+  }, [])
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+    window.addEventListener("mousemove", handleMouseMove)
+    return () => window.removeEventListener("mousemove", handleMouseMove)
+  }, [handleMouseMove])
 
-    const ctx = canvas.getContext("2d")
-    if (!ctx) return
+  useEffect(() => {
+    if (graphRef.current) {
+      const fg = graphRef.current
 
-    const width = canvas.width
-    const height = canvas.height
-
-    const render = () => {
-      ctx.clearRect(0, 0, width, height)
-
-      // Draw edges
-      ctx.strokeStyle = "rgba(100, 116, 139, 0.3)"
-      ctx.lineWidth = 1
-      edges.forEach((edge) => {
-        const source = nodeMap.get(edge.source)
-        const target = nodeMap.get(edge.target)
-        if (source && target && source.x && source.y && target.x && target.y) {
-          ctx.beginPath()
-          ctx.moveTo(source.x, source.y)
-          ctx.lineTo(target.x, target.y)
-          ctx.stroke()
-        }
+      // Apply forces to keep nodes centered and contained
+      fg.d3Force("charge")?.strength(-100)
+      fg.d3Force("link")?.distance(100)
+      fg.d3Force("center", () => {
+        const centerForce = require("d3-force").forceCenter(400, 300)
+        return centerForce
       })
-
-      // Draw nodes
-      nodeMap.forEach((node) => {
-        if (!node.x || !node.y) return
-
-        const isHovered = hoveredNode?.id === node.id
-        const isDragged = draggedNode?.id === node.id
-
-        ctx.beginPath()
-        ctx.arc(node.x, node.y, isHovered || isDragged ? 10 : 8, 0, 2 * Math.PI)
-        ctx.fillStyle = node.type === "source" ? "rgb(59, 130, 246)" : "rgb(234, 179, 8)"
-        ctx.fill()
-        ctx.strokeStyle = isHovered || isDragged ? "rgb(255, 255, 255)" : "rgba(255, 255, 255, 0.3)"
-        ctx.lineWidth = isHovered || isDragged ? 3 : 2
-        ctx.stroke()
-
-        // Draw labels
-        ctx.fillStyle = "rgb(226, 232, 240)"
-        ctx.font = isHovered || isDragged ? "bold 12px sans-serif" : "11px sans-serif"
-        ctx.textAlign = "center"
-        ctx.fillText(node.label, node.x, node.y - 15)
+      fg.d3Force("collision", () => {
+        const collisionForce = require("d3-force").forceCollide(30)
+        return collisionForce
       })
-
-      animationFrameRef.current = requestAnimationFrame(render)
     }
-
-    render()
-
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current)
-      }
-    }
-  }, [nodeMap, edges, hoveredNode, draggedNode])
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    const rect = canvas.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-
-    setMousePos({ x: e.clientX, y: e.clientY })
-
-    // Handle dragging
-    if (draggedNode) {
-      const newNodeMap = new Map(nodeMap)
-      const node = newNodeMap.get(draggedNode.id)
-      if (node) {
-        node.x = x
-        node.y = y
-        newNodeMap.set(draggedNode.id, node)
-        setNodeMap(newNodeMap)
-      }
-      return
-    }
-
-    // Check for hover
-    let foundNode: GraphNode | null = null
-    nodeMap.forEach((node) => {
-      if (!node.x || !node.y) return
-      const distance = Math.sqrt((x - node.x) ** 2 + (y - node.y) ** 2)
-      if (distance < 10) {
-        foundNode = node
-      }
-    })
-
-    setHoveredNode(foundNode)
-  }
-
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (hoveredNode) {
-      setDraggedNode(hoveredNode)
-    }
-  }
-
-  const handleMouseUp = () => {
-    setDraggedNode(null)
-  }
+  }, [])
 
   return (
     <Card>
@@ -204,26 +153,35 @@ export function LateralGraph({ nodes, edges }: LateralGraphProps) {
             </div>
             <span className="text-muted-foreground text-xs ml-auto">Drag nodes to rearrange • Hover for details</span>
           </div>
-          <div className="relative">
-            <canvas
-              ref={canvasRef}
+          <div ref={containerRef} className="relative border border-border rounded-lg overflow-hidden bg-black">
+            <ForceGraph2D
+              ref={graphRef}
+              graphData={{ nodes, links: edges }}
+              nodeId="id"
+              nodeLabel={() => ""}
+              nodeCanvasObject={nodeCanvasObject}
+              linkCanvasObject={linkCanvasObject}
+              onNodeHover={handleNodeHover}
+              onNodeDragEnd={(node: any) => {
+                node.fx = node.x
+                node.fy = node.y
+              }}
+              enableNodeDrag={true}
+              enableZoomInteraction={true}
+              enablePanInteraction={true}
               width={800}
               height={600}
-              className="w-full border border-border rounded-lg cursor-move"
-              onMouseMove={handleMouseMove}
-              onMouseDown={handleMouseDown}
-              onMouseUp={handleMouseUp}
-              onMouseLeave={() => {
-                setHoveredNode(null)
-                setDraggedNode(null)
-              }}
+              backgroundColor="rgba(0, 0, 0, 0)"
+              cooldownTicks={100}
+              d3AlphaDecay={0.02}
+              d3VelocityDecay={0.3}
             />
-            {hoveredNode && !draggedNode && (
+            {hoveredNode && (
               <div
-                className="absolute z-10 bg-card border border-border rounded-lg shadow-lg p-3 text-sm pointer-events-none"
+                className="absolute z-50 bg-card border border-border rounded-lg shadow-lg p-3 text-sm pointer-events-none"
                 style={{
-                  left: mousePos.x + 15,
-                  top: mousePos.y + 15,
+                  left: `${tooltipPos.x + 15}px`,
+                  top: `${tooltipPos.y + 15}px`,
                   maxWidth: "300px",
                 }}
               >
