@@ -1,13 +1,84 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { executeQuery } from "@/lib/db"
+import { mockUncommonEgress, mockLOLBins, mockUnexpectedListeners, mockLateralMap } from "@/lib/mockup-data"
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { searchType, searchValue, startDate, endDate } = body
+    const { searchType, searchValue, startDate, endDate, demo } = body
 
     if (!searchType || !searchValue) {
       return NextResponse.json({ error: "Search type and value are required" }, { status: 400 })
+    }
+
+    if (demo === true) {
+      const searchLower = searchValue.toLowerCase()
+      let results: any[] = []
+
+      switch (searchType) {
+        case "hostname":
+          results = [
+            ...mockUncommonEgress
+              .filter((item) => item.hostname.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "Uncommon Egress", ...item })),
+            ...mockLOLBins
+              .filter((item) => item.hostname.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "LOLBins", ...item })),
+            ...mockUnexpectedListeners
+              .filter((item) => item.hostname.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "Listeners", ...item, username: null, destination_ip: null })),
+          ]
+          break
+
+        case "username":
+          results = [
+            ...mockUncommonEgress
+              .filter((item) => item.username.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "Uncommon Egress", ...item })),
+            ...mockLOLBins
+              .filter((item) => item.username.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "LOLBins", ...item })),
+          ]
+          break
+
+        case "process":
+          results = [
+            ...mockUncommonEgress
+              .filter((item) => item.process_name.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "Uncommon Egress", ...item })),
+            ...mockLOLBins
+              .filter((item) => item.process_name.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "LOLBins", ...item })),
+            ...mockUnexpectedListeners
+              .filter((item) => item.process_name.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "Listeners", ...item, username: null, destination_ip: null })),
+          ]
+          break
+
+        case "ip":
+          results = [
+            ...mockUncommonEgress
+              .filter((item) => item.destination_ip.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "Uncommon Egress", ...item })),
+            ...mockLOLBins
+              .filter((item) => item.destination_ip.toLowerCase().includes(searchLower))
+              .map((item) => ({ source: "LOLBins", ...item })),
+            ...mockLateralMap
+              .filter((item) => item.destination_ip.toLowerCase().includes(searchLower))
+              .map((item) => ({
+                source: "Lateral Map",
+                hostname: item.source_hostname,
+                username: item.source_username,
+                ...item,
+              })),
+          ]
+          break
+      }
+
+      return NextResponse.json({
+        results,
+        count: results.length,
+      })
     }
 
     let query = ""

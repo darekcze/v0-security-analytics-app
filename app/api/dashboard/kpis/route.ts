@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server"
 import { executeQuery } from "@/lib/db"
 import type { KPIData } from "@/lib/types"
+import { mockKPIs } from "@/lib/mockup-data"
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url)
+    const demoMode = searchParams.get("demo") === "true"
+
+    if (demoMode) {
+      return NextResponse.json(mockKPIs)
+    }
+
     // Query for uncommon external egress count
     const uncommonEgressResult = await executeQuery<{ count: number }>(
       "SELECT COUNT(*) as count FROM vw_uncommon_external_egress",

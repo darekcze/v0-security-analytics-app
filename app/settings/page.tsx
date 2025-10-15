@@ -4,15 +4,23 @@ import { useEffect, useState } from "react"
 import { Play } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
 import { AllowBlockList } from "@/components/allowblock-list"
 import type { AllowBlockListEntry } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
+import { getDemoMode, setDemoMode } from "@/lib/demo-mode"
 
 export default function SettingsPage() {
   const [entries, setEntries] = useState<AllowBlockListEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [runningReports, setRunningReports] = useState(false)
+  const [demoModeEnabled, setDemoModeEnabled] = useState(true)
   const { toast } = useToast()
+
+  useEffect(() => {
+    setDemoModeEnabled(getDemoMode())
+  }, [])
 
   const fetchEntries = async () => {
     setLoading(true)
@@ -65,12 +73,40 @@ export default function SettingsPage() {
     }
   }
 
+  const handleDemoModeToggle = (checked: boolean) => {
+    setDemoModeEnabled(checked)
+    setDemoMode(checked)
+    toast({
+      title: checked ? "Demo Mode Enabled" : "Demo Mode Disabled",
+      description: checked
+        ? "Using mockup data for all reports. Refresh pages to see changes."
+        : "Connecting to SQL Server for live data. Refresh pages to see changes.",
+    })
+  }
+
   return (
     <div className="flex flex-col gap-6 p-6">
       <div>
         <h1 className="text-3xl font-bold text-foreground">Settings</h1>
         <p className="text-muted-foreground mt-1">Configure security monitoring settings and manage lists</p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Demo Mode</CardTitle>
+          <CardDescription>
+            Use mockup data instead of connecting to SQL Server. Useful for testing and development.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <Switch id="demo-mode" checked={demoModeEnabled} onCheckedChange={handleDemoModeToggle} />
+            <Label htmlFor="demo-mode" className="cursor-pointer">
+              {demoModeEnabled ? "Demo mode enabled (using mockup data)" : "Demo mode disabled (using live SQL data)"}
+            </Label>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

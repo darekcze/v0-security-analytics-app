@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { DataTable } from "@/components/data-table"
 import type { UnexpectedListenerRecord } from "@/lib/types"
+import { getDemoMode } from "@/lib/demo-mode"
 
 export default function ListenersPage() {
   const [data, setData] = useState<UnexpectedListenerRecord[]>([])
@@ -26,6 +27,7 @@ export default function ListenersPage() {
         sortBy,
         sortOrder,
         search,
+        demo: String(getDemoMode()),
       })
 
       const response = await fetch(`/api/reports/listeners?${params}`)

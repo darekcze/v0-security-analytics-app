@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { AlertTriangle, Database, Network, Activity } from "lucide-react"
 import { KPICard } from "@/components/kpi-card"
 import type { KPIData } from "@/lib/types"
+import { getDemoMode } from "@/lib/demo-mode"
 
 export default function DashboardPage() {
   const [kpis, setKpis] = useState<KPIData>({
@@ -17,7 +18,8 @@ export default function DashboardPage() {
   useEffect(() => {
     async function fetchKPIs() {
       try {
-        const response = await fetch("/api/dashboard/kpis")
+        const demoMode = getDemoMode()
+        const response = await fetch(`/api/dashboard/kpis?demo=${demoMode}`)
         if (response.ok) {
           const data = await response.json()
           setKpis(data)

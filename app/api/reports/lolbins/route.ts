@@ -1,10 +1,45 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { executeQuery } from "@/lib/db"
 import type { LOLBinRecord } from "@/lib/types"
+import { mockLOLBins } from "@/lib/mockup-data"
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
+    const demoMode = searchParams.get("demo") === "true"
+
+    if (demoMode) {
+      const search = searchParams.get("search") || ""
+      const page = Number.parseInt(searchParams.get("page") || "1")
+      const limit = Number.parseInt(searchParams.get("limit") || "50")
+
+      let filteredData = mockLOLBins
+      if (search) {
+        const searchLower = search.toLowerCase()
+        filteredData = mockLOLBins.filter(
+          (item) =>
+            item.hostname.toLowerCase().includes(searchLower) ||
+            item.username.toLowerCase().includes(searchLower) ||
+            item.process_name.toLowerCase().includes(searchLower) ||
+            item.destination_ip.toLowerCase().includes(searchLower),
+        )
+      }
+
+      const total = filteredData.length
+      const offset = (page - 1) * limit
+      const paginatedData = filteredData.slice(offset, offset + limit)
+
+      return NextResponse.json({
+        data: paginatedData,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      })
+    }
+
     const page = Number.parseInt(searchParams.get("page") || "1")
     const limit = Number.parseInt(searchParams.get("limit") || "50")
     const sortBy = searchParams.get("sortBy") || "last_seen"

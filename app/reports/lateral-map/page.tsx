@@ -5,6 +5,7 @@ import { DataTable } from "@/components/data-table"
 import { LateralGraph } from "@/components/lateral-graph"
 import type { LateralMapRecord } from "@/lib/types"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { getDemoMode } from "@/lib/demo-mode"
 
 interface GraphNode {
   id: string
@@ -42,6 +43,7 @@ export default function LateralMapPage() {
         sortBy,
         sortOrder,
         search,
+        demo: String(getDemoMode()),
       })
 
       const response = await fetch(`/api/reports/lateral-map?${params}`)
@@ -59,7 +61,10 @@ export default function LateralMapPage() {
 
   const fetchGraphData = async () => {
     try {
-      const response = await fetch("/api/reports/lateral-map/graph")
+      const params = new URLSearchParams({
+        demo: String(getDemoMode()),
+      })
+      const response = await fetch(`/api/reports/lateral-map/graph?${params}`)
       if (response.ok) {
         const result = await response.json()
         setGraphData(result)

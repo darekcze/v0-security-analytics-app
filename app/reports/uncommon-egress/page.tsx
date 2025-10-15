@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { DataTable } from "@/components/data-table"
 import type { UncommonEgressRecord } from "@/lib/types"
+import { getDemoMode } from "@/lib/demo-mode"
 
 export default function UncommonEgressPage() {
   const [data, setData] = useState<UncommonEgressRecord[]>([])
@@ -26,6 +27,7 @@ export default function UncommonEgressPage() {
         sortBy,
         sortOrder,
         search,
+        demo: String(getDemoMode()),
       })
 
       const response = await fetch(`/api/reports/uncommon-egress?${params}`)

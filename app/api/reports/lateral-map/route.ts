@@ -1,10 +1,45 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { executeQuery } from "@/lib/db"
 import type { LateralMapRecord } from "@/lib/types"
+import { mockLateralMap } from "@/lib/mockup-data"
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
+    const demoMode = searchParams.get("demo") === "true"
+
+    if (demoMode) {
+      const search = searchParams.get("search") || ""
+      const page = Number.parseInt(searchParams.get("page") || "1")
+      const limit = Number.parseInt(searchParams.get("limit") || "50")
+
+      let filteredData = mockLateralMap
+      if (search) {
+        const searchLower = search.toLowerCase()
+        filteredData = mockLateralMap.filter(
+          (item) =>
+            item.source_hostname.toLowerCase().includes(searchLower) ||
+            item.destination_hostname.toLowerCase().includes(searchLower) ||
+            item.source_username.toLowerCase().includes(searchLower) ||
+            item.process_name.toLowerCase().includes(searchLower),
+        )
+      }
+
+      const total = filteredData.length
+      const offset = (page - 1) * limit
+      const paginatedData = filteredData.slice(offset, offset + limit)
+
+      return NextResponse.json({
+        data: paginatedData,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      })
+    }
+
     const page = Number.parseInt(searchParams.get("page") || "1")
     const limit = Number.parseInt(searchParams.get("limit") || "50")
     const sortBy = searchParams.get("sortBy") || "last_seen"

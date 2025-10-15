@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server"
+import { type NextRequest, NextResponse } from "next/server"
 import { executeQuery } from "@/lib/db"
 import type { LateralMapRecord } from "@/lib/types"
+import { mockLateralGraphData } from "@/lib/mockup-data"
 
 interface GraphNode {
   id: string
@@ -15,8 +16,15 @@ interface GraphEdge {
   weight: number
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const searchParams = request.nextUrl.searchParams
+    const demoMode = searchParams.get("demo") === "true"
+
+    if (demoMode) {
+      return NextResponse.json(mockLateralGraphData)
+    }
+
     const data = await executeQuery<LateralMapRecord>("SELECT * FROM vw_lateral_map ORDER BY connection_count DESC")
 
     const nodes = new Map<string, GraphNode>()

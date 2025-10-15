@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { DataTable } from "@/components/data-table"
 import type { LOLBinRecord } from "@/lib/types"
+import { getDemoMode } from "@/lib/demo-mode"
 
 export default function LOLBinsPage() {
   const [data, setData] = useState<LOLBinRecord[]>([])
@@ -26,6 +27,7 @@ export default function LOLBinsPage() {
         sortBy,
         sortOrder,
         search,
+        demo: String(getDemoMode()),
       })
 
       const response = await fetch(`/api/reports/lolbins?${params}`)
