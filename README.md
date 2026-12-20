@@ -10,6 +10,18 @@
 This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
 Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
 
+## Local checks
+
+Use Node.js 22.13 or later and pnpm 11.25.0. Deployment environments need the same Node.js minimum.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run lint
+pnpm run typecheck
+pnpm run build
+pnpm audit --prod --audit-level high
+```
+
 ## Deployment
 
 Your project is live at:

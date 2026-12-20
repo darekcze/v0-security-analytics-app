@@ -40,7 +40,7 @@ export function LateralGraph({ nodes, edges }: LateralGraphProps) {
   const [ipInfo, setIpInfo] = useState<IPInfo | null>(null)
   const [loadingIpInfo, setLoadingIpInfo] = useState(false)
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 })
-  const graphRef = useRef<any>()
+  const graphRef = useRef<any>(undefined)
   const containerRef = useRef<HTMLDivElement>(null)
 
   const [graphData, setGraphData] = useState<{ nodes: GraphNode[]; links: GraphEdge[] }>({ nodes: [], links: [] })
