@@ -15,10 +15,8 @@ if not os.statvfs('/src').f_flag & os.ST_RDONLY:
 print('Isolation preflight passed. Loopback and read-only source verified.', flush=True)
 PY
 
-pnpm run lint
-pnpm exec next typegen
-pnpm run typecheck
-pnpm run build
+bash scripts/ci/check-source.sh
+node node_modules/next/dist/bin/next build
 
 port=3039
 server_log=$(mktemp)

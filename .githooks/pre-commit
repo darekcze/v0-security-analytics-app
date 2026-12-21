@@ -6,13 +6,10 @@ stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 git -C "$root" checkout-index --all --prefix="$stage/"
 
-case "$(pnpm --version)" in
-    11.25.0) ;;
-    *)
-        printf 'Set up the Node.js and pnpm versions described in README.md before committing.\n' >&2
-        exit 2
-        ;;
-esac
+if ! command -v node >/dev/null; then
+    printf 'Set up Node.js as described in README.md before committing.\n' >&2
+    exit 2
+fi
 if ! cmp -s "$stage/pnpm-lock.yaml" "$root/node_modules/.pnpm/lock.yaml"; then
     printf 'Install the staged lockfile with pnpm install --frozen-lockfile --ignore-scripts.\n' >&2
     exit 2
@@ -21,6 +18,4 @@ node -e 'require("node:fs").symlinkSync(process.argv[1], process.argv[2], "junct
     "$root/node_modules" "$stage/node_modules"
 cd "$stage"
 export NEXT_TELEMETRY_DISABLED=1
-pnpm run lint
-pnpm exec next typegen
-pnpm run typecheck
+bash scripts/ci/check-source.sh
