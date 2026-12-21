@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+git -C "$root" checkout-index --all --prefix="$stage/"
+
+if ! command -v node >/dev/null; then
+    printf 'Set up Node.js as described in README.md before committing.\n' >&2
+    exit 2
+fi
+if ! cmp -s "$stage/pnpm-lock.yaml" "$root/node_modules/.pnpm/lock.yaml"; then
+    printf 'Install the staged lockfile with pnpm install --frozen-lockfile --ignore-scripts.\n' >&2
+    exit 2
+fi
+node -e 'require("node:fs").symlinkSync(process.argv[1], process.argv[2], "junction")' \
+    "$root/node_modules" "$stage/node_modules"
+cd "$stage"
+export NEXT_TELEMETRY_DISABLED=1
+bash scripts/ci/check-source.sh

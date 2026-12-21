@@ -1,0 +1,36 @@
+name: Isolated analytics demo checks
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: analytics-demo-offline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo-checks:
+    if: github.repository == 'darekcze/v0-security-analytics-app' && github.event.repository.fork == false
+    runs-on: ${{ format('dc4i-public-analytics-demo-vz-{0}-{1}', github.run_id, github.run_attempt) }}
+    timeout-minutes: 8
+    steps:
+      - name: Verify the exact pushed demo build in isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          work=$(mktemp -d "$RUNNER_TEMP/analytics-demo.XXXXXX")
+          checkout="$work/checkout"
+          git init --quiet "$checkout"
+          git -C "$checkout" fetch --quiet --depth=1 --no-tags https://github.com/darekcze/v0-security-analytics-app.git "$GITHUB_SHA"
+          test "$(git -C "$checkout" rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git -C "$checkout" checkout --quiet --detach FETCH_HEAD
+          bash "$checkout/scripts/ci/bootstrap-tools.sh" "$work/tools"
+          /usr/bin/python3 -m venv "$work/venv"
+          "$work/venv/bin/python" -m pip --isolated install --disable-pip-version-check \
+            --only-binary=:all: --require-hashes --index-url https://pypi.org/simple \
+            -r "$checkout/scripts/ci/requirements.lock"
+          bash "$checkout/scripts/ci/run-in-guest.sh" "$checkout" "$work/tools" "$work/venv" "$GITHUB_SHA"
