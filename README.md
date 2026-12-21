@@ -22,6 +22,18 @@ pnpm run build
 pnpm audit --prod --audit-level high
 ```
 
+## Tests before each commit
+
+After installing the frozen dependencies, enable the versioned Git hook once in the clone.
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+If the clone has a hook manager, call `.githooks/pre-commit` from its pre-commit hook. An ordinary commit runs the linter and type checks on the staged snapshot. The hook uses the dependencies installed in this clone from the matching lockfile.
+
+GitHub Actions runs lint, types, the production build, and a Chromium test on an isolated Linux runner. The browser checks the four dashboard indicators against local demo data. The test process can reach only loopback.
+
 ## Deployment
 
 Your project is live at:
